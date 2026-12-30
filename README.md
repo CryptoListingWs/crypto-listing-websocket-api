@@ -1,6 +1,8 @@
 # CLW (cryptolisting.ws) — crypto listing announcement WebSocket API
 
-CLW streams exchange announcements — new listings, delistings, Binance HODLer airdrops, Binance Monitoring Tag changes, Korean caution releases and Robinhood asset additions — from **Binance, Upbit, Bithumb and Robinhood** as structured JSON events over a persistent WebSocket connection. Each event arrives already classified (exchange, event type, ticker), so a bot reads fields instead of parsing notice titles.
+**English** | [한국어](https://github.com/CryptoListingWs/upbit-bithumb-listing-alert)
+
+CLW streams exchange announcements — new listings, delistings, Binance HODLer airdrops, Binance Monitoring Tag changes, Korean caution designations and releases, and Robinhood asset additions — from **Binance, Upbit, Bithumb and Robinhood** as structured JSON events over a persistent WebSocket connection. Each event arrives already classified (exchange, event type, ticker), so a bot reads fields instead of parsing notice titles.
 
 - Website: https://cryptolisting.ws/?utm_source=github&utm_medium=referral
 - Documentation: https://cryptolisting.ws/docs/book/
@@ -14,8 +16,8 @@ Operating since April 2026. CLW is a technical data feed, not financial advice, 
 | Exchange | Events (`listingType`) |
 | --- | --- |
 | Binance | `spot_listing`, `futures_listing`, `spot_delisting`, `futures_delisting`, `hodler_airdrop`, `monitoring_tag_extend`, `monitoring_tag_remove`, `not_listing` |
-| Upbit | `spot_listing` (with a `markets` field: KRW, BTC, USDT), `spot_delisting`, `caution_released` |
-| Bithumb | `spot_listing`, `spot_delisting`, `caution_released` |
+| Upbit | `spot_listing` (with a `markets` field: KRW, BTC, USDT), `spot_delisting`, `caution_initiated`, `caution_released` |
+| Bithumb | `spot_listing`, `spot_delisting`, `caution_initiated`, `caution_released` |
 | Robinhood | `wallet_listing` (added to Robinhood assets, before trading opens), `cex_listing` (tradable on Robinhood) |
 
 Full list and edge cases: [Message Reference](https://cryptolisting.ws/docs/book/message-reference.html).
@@ -86,13 +88,14 @@ ws.on("message", (raw) => {
 });
 ```
 
-Production-ready clients with reconnection, in Python, Node.js, Go and Rust: [Code Examples](https://cryptolisting.ws/docs/book/code-examples.html).
+Clients with reconnection in Python, Node.js, Go and Rust are in [`examples/`](examples/); the same code is in the [documentation](https://cryptolisting.ws/docs/book/code-examples.html).
 
 ### 3. Handle the stream
 
 - On connect the server sends a `welcome` message (your tier and limits), then `announcement` messages when events are detected and a `heartbeat` every 30 seconds. `changelog` and `renewal_notice` messages can also arrive.
 - Always switch on `type` and ignore values you do not know: new message types can ship without notice.
 - Always split `ticker` on `,`: one notice that lists several tokens arrives as one message.
+- An Upbit spot listing also comes with the markets, network and contract address of each token: in the announcement itself (`tokens`) or in a second message, `listing_details`. See [Listing details](https://cryptolisting.ws/docs/book/message-reference.html#listing-details).
 - To test your parser without waiting for a real event, send `{"type":"test"}`; the server answers with a `test_announcement` (at most once per minute per key).
 - Treat 60 seconds without any frame (no PING, no `heartbeat`) as a dead connection and reconnect. See [Error Handling & Reconnection](https://cryptolisting.ws/docs/book/error-handling.html).
 
@@ -122,6 +125,7 @@ An `announcement` looks like this:
 | `dispatchTimestampUs` | integer | Time the message was sent, microseconds since the Unix epoch |
 | `abnormalDetectionLatency` | boolean | `true` = detected under unusual conditions: handle with care |
 | `markets` | string | Optional, Upbit spot listings only: the quote markets opened, e.g. `KRW,BTC` |
+| `tokens` | array | Optional, Upbit spot listings only: markets, network and contract address of each token |
 
 Machine-readable definition of every message: [AsyncAPI schema](https://cryptolisting.ws/docs/asyncapi.yaml).
 
@@ -129,7 +133,7 @@ Machine-readable definition of every message: [AsyncAPI schema](https://cryptoli
 
 | Tier | Content | Delivery | Price |
 | --- | --- | --- | --- |
-| SpeedTrial | `ticker` and `title` redacted (for benchmarking) | +1 ms courtesy delay | Free (15-day key, renewable) |
+| SpeedTrial | `ticker` and `title` redacted, no token details (for benchmarking) | +1 ms courtesy delay | Free (15-day key, renewable) |
 | FreeDelayed | Full feed | +240 ms delay | Free for the first month, then 200 USDT per month, all exchanges included |
 | Basic | Full feed | +20 ms delay | From 200 USDT per exchange per month |
 | Premium | Full feed | No delay | From 350 USDT per exchange per month |
@@ -149,9 +153,11 @@ Basic and Premium are billed per exchange in USDT, with bundle and duration disc
 
 ## Guides
 
-- [Upbit WebSocket: market data vs listing announcements](https://cryptolisting.ws/upbit-websocket/) — [한국어](https://cryptolisting.ws/ko/upbit-websocket/)
+- [Upbit WebSocket: endpoints, Python and Node.js code, new listing events](https://cryptolisting.ws/upbit-websocket/) — [한국어](https://cryptolisting.ws/ko/upbit-websocket/)
 - [Bithumb WebSocket](https://cryptolisting.ws/bithumb-websocket/) — [한국어](https://cryptolisting.ws/ko/bithumb-websocket/)
 - [Binance WebSocket](https://cryptolisting.ws/binance-websocket/) — [한국어](https://cryptolisting.ws/ko/binance-websocket/)
+- [Robinhood WebSocket](https://cryptolisting.ws/robinhood-websocket/)
+- [Build an Upbit and Bithumb listing bot in Python](https://cryptolisting.ws/blog/upbit-bithumb-listing-bot-python/) — [한국어](https://cryptolisting.ws/ko/blog/upbit-bithumb-listing-bot-python/)
 - The site is available in 14 languages, including [한국어](https://cryptolisting.ws/ko/) and [日本語](https://cryptolisting.ws/ja/).
 
 ## Contact
